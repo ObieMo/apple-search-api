@@ -2,6 +2,12 @@ spring:
   application:
     name: apple-search-api
 
+logging:
+  level:
+    com.obie.apple_search_api.shared.error: DEBUG
+  file:
+    name: logs/apple-search-api.log
+
 apple:
   client:
     search:

@@ -2,10 +2,14 @@ package com.obie.apple_search_api.shared.error;
 
 import java.util.List;
 
+import com.obie.apple_search_api.apple.apps.AppNotFoundException;
+import com.obie.apple_search_api.client.apple.InvalidAppleResponseException;
+import com.obie.apple_search_api.shared.error.ApiError.FieldIssue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -21,27 +25,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-    record FieldIssue(String field, String message) {}
-    record ValidationError(List<FieldIssue> errors) {}
-    record ServerError(String message) {}
-
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (ex.isForReturnValue()) {
-            return internalError(ex);
+            return internalError(ex, request);
         }
         var issues = ex.getParameterValidationResults().stream()
                 .flatMap(result -> result.getResolvableErrors().stream().map(error ->
                         new FieldIssue(result.getMethodParameter().getParameterName(), error.getDefaultMessage())))
                 .toList();
-        return ResponseEntity.badRequest().body(new ValidationError(issues));
+        return validationError(request, issues);
     }
 
     @Override
     protected ResponseEntity<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return invalidField(ex.getParameterName(), "is required");
+        return invalidField(request, ex.getParameterName(), "is required");
     }
 
     @Override
@@ -50,21 +50,45 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (ex instanceof MethodArgumentTypeMismatchException argument) {
             Class<?> type = argument.getRequiredType();
             if ("id".equals(argument.getName()) && type == long.class) {
-                return invalidField("id", "Id should be a number");
+                return invalidField(request, "id", "Id should be a number");
             }
             String message = type == int.class || type == long.class ? "must be a whole number" : "has an invalid value";
-            return invalidField(argument.getName(), message);
+            return invalidField(request, argument.getName(), message);
         }
         return super.handleTypeMismatch(ex, headers, status, request);
     }
 
-    private ResponseEntity<Object> invalidField(String field, String message) {
-        return ResponseEntity.badRequest().body(new ValidationError(List.of(new FieldIssue(field, message))));
+    private ResponseEntity<Object> invalidField(WebRequest request, String field, String message) {
+        return validationError(request, List.of(new FieldIssue(field, message)));
+    }
+
+    private ResponseEntity<Object> validationError(WebRequest request, List<FieldIssue> issues) {
+        log.debug("400 Bad Request for {}: {}", request.getDescription(false), issues);
+        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_ERROR", "Check the highlighted fields.", issues));
+    }
+
+    @ExceptionHandler(AppNotFoundException.class)
+    public ResponseEntity<ApiError> appNotFound(AppNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("APP_NOT_FOUND", "No app was found for this ID."));
+    }
+
+    @Override
+    protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        HttpStatus httpStatus = HttpStatus.valueOf(status.value());
+        return super.createResponseEntity(new ApiError(httpStatus.name(), httpStatus.getReasonPhrase()),
+                headers, status, request);
+    }
+
+    @ExceptionHandler(InvalidAppleResponseException.class)
+    public ResponseEntity<ApiError> invalidAppleResponse(InvalidAppleResponseException ex, WebRequest request) {
+        log.warn("502 Bad Gateway for {}: {}", request.getDescription(false), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(new ApiError("INVALID_APPLE_RESPONSE", ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Object> internalError(Exception ex) {
-        log.error("Unexpected error while handling API request", ex);
-        return ResponseEntity.internalServerError().body(new ServerError("Internal server error"));
+    public ResponseEntity<Object> internalError(Exception ex, WebRequest request) {
+        log.error("500 Internal Server Error for {}", request.getDescription(false), ex);
+        return ResponseEntity.internalServerError().body(new ApiError("INTERNAL_SERVER_ERROR", "Internal server error"));
     }
 }

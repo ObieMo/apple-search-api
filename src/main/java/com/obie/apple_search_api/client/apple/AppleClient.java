@@ -25,9 +25,13 @@ public class AppleClient {
         byte[] response = searchClient.get()
                 .uri("https://itunes.apple.com/search?term={term}&limit={limit}&media={media}", term, limit, media)
                 .retrieve()
-                .requiredBody(byte[].class);
+                .body(byte[].class);
         // Apple can serve JSON with a JavaScript content type.
-        return objectMapper.readValue(response, AppleSearchResponse.class);
+        AppleSearchResponse search = response == null ? null : objectMapper.readValue(response, AppleSearchResponse.class);
+        if (search == null || search.results() == null) {
+            throw new InvalidAppleResponseException("Apple search response is missing the results list");
+        }
+        return search;
     }
 
     public AppleMdmLookupResponse lookup(long id, String countryCode, String language) {
