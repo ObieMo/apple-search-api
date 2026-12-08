@@ -1,3 +1,12 @@
 spring:
   application:
     name: apple-search-api
+
+apple:
+  client:
+    search:
+      connect-timeout: 2s
+      read-timeout: 5s
+    mdm-lookup:
+      connect-timeout: 2s
+      read-timeout: 5s
