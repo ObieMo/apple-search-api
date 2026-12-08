@@ -5,6 +5,9 @@ import java.util.List;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,5 +25,12 @@ public class AppController {
     public List<AppDto> search(@RequestParam @NotBlank String term,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit) {
         return appService.search(term, limit);
+    }
+
+    @GetMapping("/api/apps/details")
+    public ResponseEntity<AppDetailsDto> details(@RequestParam @Positive long id,
+            @RequestParam(defaultValue = "de") @Pattern(regexp = "[A-Za-z]{2}") String countryCode,
+            @RequestParam(defaultValue = "de") @Pattern(regexp = "(?s).*\\S.*") String language) {
+        return ResponseEntity.of(appService.details(id, countryCode, language));
     }
 }

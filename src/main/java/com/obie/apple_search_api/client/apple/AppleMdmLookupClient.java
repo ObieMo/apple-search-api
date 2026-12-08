@@ -14,10 +14,11 @@ public class AppleMdmLookupClient {
         this.client = client;
     }
 
-    public AppleMdmLookupResponse lookup(long id, String cc, String l) {
+    public AppleMdmLookupResponse lookup(long id, String countryCode, String language) {
         return client.get()
                 .uri("https://uclient-api.itunes.apple.com/WebObjects/MZStorePlatform.woa/wa/lookup?version=2&id={id}"
-                        + "&p=mdm-lockup&caller=MDM&platform=enterprisestore&cc={cc}&l={l}", id, cc, l)
+                        + "&p=mdm-lockup&caller=MDM&platform=enterprisestore&cc={countryCode}&l={language}",
+                        id, countryCode, language)
                 .retrieve()
                 .requiredBody(AppleMdmLookupResponse.class);
     }
