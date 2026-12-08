@@ -5,6 +5,7 @@ import java.util.List;
 import com.obie.apple_search_api.apple.apps.AppNotFoundException;
 import com.obie.apple_search_api.client.apple.InvalidAppleResponseException;
 import com.obie.apple_search_api.shared.error.ApiError.FieldIssue;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -78,6 +79,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus httpStatus = HttpStatus.valueOf(status.value());
         return super.createResponseEntity(new ApiError(httpStatus.name(), httpStatus.getReasonPhrase()),
                 headers, status, request);
+    }
+
+    @ExceptionHandler(CallNotPermittedException.class)
+    public ResponseEntity<ApiError> appleUnavailable(CallNotPermittedException ex) {
+        log.debug("Apple circuit breaker rejected request: {}", ex.getCausingCircuitBreakerName());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ApiError("APPLE_UNAVAILABLE", "Apple is temporarily unavailable. Please try again later."));
     }
 
     @ExceptionHandler(InvalidAppleResponseException.class)

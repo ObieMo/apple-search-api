@@ -17,6 +17,8 @@ logging:
 
 apple:
   client:
+    circuit-breaker:
+      failure-limit: 5
     search:
       connect-timeout: 2s
       read-timeout: 5s

@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
 @ApiResponse(responseCode = "500", description = "Internal server error",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+@ApiResponse(responseCode = "503", description = "Apple is temporarily unavailable",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
 @RestController
 public class AppController {
 
