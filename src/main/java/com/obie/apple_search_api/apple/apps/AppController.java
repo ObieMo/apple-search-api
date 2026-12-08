@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AppController {
 
+    private static final String LIMIT_RANGE = "must be between 1 and 200";
+
     private final AppService appService;
 
     public AppController(AppService appService) {
@@ -23,14 +25,14 @@ public class AppController {
 
     @GetMapping("/api/apps/search")
     public List<AppDto> search(@RequestParam @NotBlank String term,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit) {
+            @RequestParam(defaultValue = "50") @Min(value = 1, message = LIMIT_RANGE) @Max(value = 200, message = LIMIT_RANGE) int limit) {
         return appService.search(term, limit);
     }
 
     @GetMapping("/api/apps/details")
     public ResponseEntity<AppDetailsDto> details(@RequestParam @Positive long id,
-            @RequestParam(defaultValue = "de") @Pattern(regexp = "[A-Za-z]{2}") String countryCode,
-            @RequestParam(defaultValue = "de") @Pattern(regexp = "(?s).*\\S.*") String language) {
+            @RequestParam(defaultValue = "de") @Pattern(regexp = "[A-Za-z]{2}", message = "must be a two-letter country code") String countryCode,
+            @RequestParam(defaultValue = "de") @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank") String language) {
         return ResponseEntity.of(appService.details(id, countryCode, language));
     }
 }
