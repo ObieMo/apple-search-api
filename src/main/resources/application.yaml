@@ -1,4 +1,11 @@
 spring:
+  config:
+    import: optional:file:./.env.local[.properties]
+  cache:
+    type: caffeine
+    cache-names: appSearch,appDetails
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=5m
   application:
     name: apple-search-api
 
@@ -16,3 +23,8 @@ apple:
     mdm-lookup:
       connect-timeout: 2s
       read-timeout: 5s
+
+server:
+  servlet:
+    session:
+      timeout: 30m

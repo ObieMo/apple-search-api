@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.client.support.HttpRequestWrapper;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "apple.client.search.read-timeout=200ms",
         "apple.client.mdm-lookup.read-timeout=200ms"
 })
+@WithMockUser(username = "admin", roles = "ADMIN")
 @AutoConfigureMockMvc
 class AppApiTimeoutTest {
 
