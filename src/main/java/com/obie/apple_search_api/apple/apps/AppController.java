@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 @ApiResponse(responseCode = "200", description = "Success", useReturnTypeSchema = true)
 @ApiResponse(responseCode = "400", description = "Invalid request parameters",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+@ApiResponse(responseCode = "401", description = "Sign in required",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
 @ApiResponse(responseCode = "500", description = "Internal server error",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
 @RestController
