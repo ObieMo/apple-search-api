@@ -19,7 +19,8 @@ public class AppController {
     }
 
     @GetMapping("/api/apps/search")
-    public List<AppDto> search(@RequestParam @NotBlank String term, @RequestParam @Min(1) @Max(200) int limit) {
+    public List<AppDto> search(@RequestParam @NotBlank String term,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit) {
         return appService.search(term, limit);
     }
 }
